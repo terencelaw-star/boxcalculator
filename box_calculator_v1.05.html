@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Box Price Calculator v1.05</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f4f1eb;
+  --surface: #fffdf8;
+  --card: #ffffff;
+  --border: #d8d2c4;
+  --border2: #e8e2d4;
+  --accent: #1a1a1a;
+  --ink: #1a1a1a;
+  --muted: #7a7060;
+  --rule: #c8bfaa;
+  --gold: #b8860b;
+  --green: #2d6a2d;
+  --red: #8b1a1a;
+  --blue: #1a3a6b;
+  --highlight: #fff8e0;
+  --section-num: #b8860b;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--ink); font-family: 'IBM Plex Mono', monospace; font-size: 13px; min-height: 100vh; }
+
+header {
+  background: var(--accent);
+  color: #fff;
+  padding: 16px 36px;
+  display: flex;
+  align-items: baseline;
+  gap: 20px;
+  border-bottom: 3px solid var(--gold);
+}
+header h1 { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 800; letter-spacing: 0.05em; color: #fff; }
+header .sub { font-size: 0.68rem; color: #aaa; letter-spacing: 0.1em; text-transform: uppercase; }
+header .tag { background: var(--gold); color: #000; font-size: 0.6rem; font-weight: 700; padding: 2px 8px; border-radius: 1px; letter-spacing: 0.08em; }
+
+.layout { display: grid; grid-template-columns: 1fr 340px; gap: 0; max-width: 1300px; margin: 0 auto; padding: 28px 28px 60px; align-items: start; gap: 20px; }
+.left { display: flex; flex-direction: column; gap: 16px; }
+
+/* Section cards */
+.sec { background: var(--card); border: 1px solid var(--border); }
+.sec-head {
+  background: var(--accent);
+  color: #fff;
+  padding: 9px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 2px solid var(--gold);
+}
+.sec-num {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 0.7rem;
+  color: var(--gold);
+  width: 18px;
+  flex-shrink: 0;
+}
+.sec-title { font-family: 'Syne', sans-serif; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+.sec-badge { margin-left: auto; font-size: 0.58rem; background: rgba(184,134,11,0.3); color: var(--gold); padding: 2px 7px; letter-spacing: 0.08em; }
+.sec-body { padding: 16px; }
+
+/* Inputs */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.g4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; }
+.s2 { grid-column: span 2; }
+.s3 { grid-column: span 3; }
+.s4 { grid-column: span 4; }
+
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.field input, .field select {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.82rem;
+  padding: 7px 9px;
+  outline: none;
+  width: 100%;
+  transition: border-color 0.12s;
+}
+.field input:focus, .field select:focus { border-color: var(--accent); }
+.field input.out {
+  background: var(--highlight);
+  color: var(--blue);
+  border-color: var(--border2);
+  font-weight: 500;
+  cursor: default;
+}
+.field input.err { background: #fff0f0; color: var(--red); border-color: #e0a0a0; }
+select option { background: #fff; }
+
+/* Divider */
+.div { height: 1px; background: var(--border2); margin: 12px 0; }
+
+/* Print tier table */
+.tier-table { width: 100%; border-collapse: collapse; font-size: 0.72rem; margin-top: 8px; }
+.tier-table th { background: var(--bg); padding: 5px 8px; text-align: left; font-weight: 500; color: var(--muted); border: 1px solid var(--border2); font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.tier-table td { padding: 5px 8px; border: 1px solid var(--border2); }
+.tier-table tr.active-tier { background: var(--highlight); }
+.tier-table tr.active-tier td { color: var(--blue); font-weight: 700; }
+
+/* Options rows */
+.opt-row { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border2); }
+.opt-row:last-child { border-bottom: none; }
+.opt-row input[type=checkbox] { width: 14px; height: 14px; margin-top: 2px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+.opt-row label { cursor: pointer; font-size: 0.78rem; flex: 1; line-height: 1.4; }
+.opt-row .opt-rate { font-size: 0.65rem; color: var(--muted); }
+.opt-sub { margin: 6px 0 4px 24px; padding: 10px 12px; background: var(--highlight); border-left: 3px solid var(--gold); }
+
+/* Toggle buttons */
+.tog-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.tog { background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; padding: 5px 10px; cursor: pointer; transition: all 0.1s; text-transform: uppercase; letter-spacing: 0.05em; }
+.tog.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.tog:hover:not(.on) { border-color: var(--accent); color: var(--ink); }
+
+/* Note */
+.note { margin-top: 10px; padding: 8px 10px; background: #fff8e0; border-left: 3px solid var(--gold); font-size: 0.65rem; color: var(--muted); line-height: 1.6; }
+
+/* Summary panel */
+.summary { background: var(--card); border: 1px solid var(--border); position: sticky; top: 20px; overflow: hidden; }
+.sum-head { background: var(--accent); padding: 12px 16px; border-bottom: 2px solid var(--gold); }
+.sum-head h2 { font-family: 'Syne', sans-serif; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: #fff; }
+.sum-body { padding: 16px; }
+
+.sum-line { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; border-bottom: 1px dashed var(--border2); font-size: 0.74rem; }
+.sum-line:last-of-type { border-bottom: 1px solid var(--border); }
+.sum-lbl { color: var(--muted); }
+.sum-val { font-weight: 700; color: var(--blue); font-size: 0.8rem; }
+
+.sum-total { margin-top: 14px; padding: 14px; background: var(--accent); }
+.sum-total .lbl { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.12em; color: #aaa; margin-bottom: 4px; }
+.sum-total .big { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; color: #fff; line-height: 1; }
+.sum-total .sub { font-size: 0.68rem; color: #aaa; margin-top: 4px; }
+.sum-total .sell { font-size: 0.78rem; color: var(--gold); margin-top: 6px; font-weight: 700; }
+
+.sum-breakdown { margin-top: 14px; }
+.sum-breakdown .bt { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 8px; }
+.bar-row { margin-bottom: 7px; }
+.bar-top { display: flex; justify-content: space-between; font-size: 0.63rem; color: var(--muted); margin-bottom: 3px; }
+.bar-track { height: 3px; background: var(--border2); }
+.bar-fill { height: 3px; transition: width 0.4s; }
+
+.sum-sheet { margin-top: 12px; padding: 10px; background: var(--bg); border: 1px solid var(--border2); font-size: 0.67rem; color: var(--muted); line-height: 1.8; }
+.sum-sheet strong { color: var(--blue); }
+
+/* Machine comparison table */
+.mach-best { background: #f0fff4 !important; }
+.mach-best td { color: var(--green) !important; font-weight: 700; }
+.mach-na { opacity: 0.4; }
+.mach-na td { color: var(--muted) !important; }
+.mach-select-btn {
+  background: var(--accent); color: #fff; border: none; padding: 3px 8px;
+  font-size: 0.62rem; cursor: pointer; font-family: inherit; letter-spacing: 0.05em;
+}
+.mach-select-btn.selected { background: var(--green); }
+.mach-select-btn:hover { background: var(--gold); color: #000; }
+
+/* Currency/units badge */
+.ubadge { font-size: 0.58rem; background: var(--bg); color: var(--muted); padding: 2px 5px; border: 1px solid var(--border2); margin-left: 6px; }
+
+@media (max-width: 960px) {
+  .layout { grid-template-columns: 1fr; padding: 16px; }
+  .summary { position: static; }
+  .g4 { grid-template-columns: 1fr 1fr; }
+  .g3 { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📦 BOX PRICE CALCULATOR</h1>
+  <span class="tag">v1.05</span>
+  <span class="sub">Factory Cost Estimator &nbsp;·&nbsp; USD</span>
+</header>
+
+<div class="layout">
+<div class="left">
+
+<!-- ① INPUTS -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-num">①</span><span class="sec-title">Job Inputs</span></div>
+  <div class="sec-body">
+    <div class="g4">
+      <div class="field">
+        <label>Box Style</label>
+        <select id="boxStyle" onchange="calc()">
+          <option value="STE">STE (Straight Tuck End)</option>
+          <option value="AutoBottom" selected>Auto Bottom</option>
+          <option value="RollEnd">Roll End</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Flat Width (inches)</label>
+        <input type="number" id="flatW" value="16.5" step="0.01" min="0.1" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>Flat Height (inches)</label>
+        <input type="number" id="flatH" value="10.63" step="0.01" min="0.1" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>Quantity (pcs)</label>
+        <input type="number" id="qty" value="2000" min="1" oninput="calc()">
+      </div>
+
+      <div class="field">
+        <label>Printing 印刷类型</label>
+        <select id="printing" onchange="calc()">
+          <option value="4+0">4+0 — CMYK Exterior 四色正面</option>
+          <option value="4+1">4+1 — CMYK + 1 PMS 四色+1专色</option>
+          <option value="4+2">4+2 — CMYK + 2 PMS 四色+2专色</option>
+          <option value="2sp">2 Special Colors 2专色</option>
+          <option value="1sp">1 Special Color 1专色</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Finish</label>
+        <select id="finish" onchange="calc()">
+          <option value="None">None</option>
+          <option value="AQ">AQ</option>
+          <option value="Lamination">Lamination</option>
+          <option value="SoftTouch">Soft Touch</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Lam Sides (if lam)</label>
+        <select id="lamSides" onchange="calc()">
+          <option value="1" selected>1 Side</option>
+          <option value="2">2 Sides</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Margin %</label>
+        <input type="number" id="margin" value="40" min="1" max="99" step="1" oninput="calc()">
+      </div>
+
+      <div class="field">
+        <label>USD / RMB Rate</label>
+        <input type="number" id="usdRmb" value="6.9" step="0.05" min="1" oninput="calc()">
+      </div>
+
+      <div class="field">
+        <label>Press Sheet</label>
+        <select id="pressSheet" onchange="calc()">
+          <option value="31,43" selected>31″ × 43″</option>
+          <option value="35,47">35″ × 47″</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ② PAPER / MATERIAL -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-num">②</span><span class="sec-title">Paper / Material</span><span class="sec-badge">RMB/ton → USD/m²</span></div>
+  <div class="sec-body">
+    <div class="g4">
+      <div class="field s2">
+        <label>Material</label>
+        <select id="material" onchange="onMaterialChange()">
+          <option value="C2S_5500,350">C2S 350 GSM — ¥5,500/ton</option>
+          <option value="C2S_7000,350">C2S Premium 350 GSM — ¥7,000/ton</option>
+          <option value="CCNB_4500,250">CCNB 250 GSM — ¥4,500/ton</option>
+          <option value="WhiteKraft_12000,350">White Kraft 350 GSM — ¥12,000/ton</option>
+          <option value="BrownKraft_9000,350">AU Brown Kraft 350 GSM — ¥9,000/ton</option>
+          <option value="EBFlute_flat,0">E/B Flute — ¥2/m² (flat rate)</option>
+          <option value="custom,0">Custom…</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Paper GSM</label>
+        <input type="number" id="matGSM" value="350" min="1" step="1" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>Price (¥ RMB/ton)</label>
+        <input type="number" id="matRmbTon" value="5500" min="0" step="100" oninput="calc()">
+      </div>
+    </div>
+
+    <div class="g4" style="margin-top:10px;">
+      <div class="field"><label>Rate (¥ RMB/m²) <span style="color:var(--gold)">auto</span></label><input type="text" id="matRmbM2" readonly class="out"></div>
+      <div class="field"><label>Rate (USD/m²) <span style="color:var(--gold)">auto</span></label><input type="text" id="matUsdM2" readonly class="out"></div>
+      <div class="field s2"><label>Formula</label><input type="text" value="(¥/ton × GSM) ÷ 1,000,000 = ¥/m²  →  ÷ USD/RMB" readonly style="font-size:0.62rem;color:var(--muted);"></div>
+    </div>
+
+    <div class="div"></div>
+
+    <div class="g4">
+      <div class="field"><label>Press Sheet W (in)</label><input type="text" id="psW" readonly class="out"></div>
+      <div class="field"><label>Press Sheet H (in)</label><input type="text" id="psH" readonly class="out"></div>
+      <div class="field"><label>Usable W</label><input type="text" id="usableW" readonly class="out"></div>
+      <div class="field"><label>Usable H</label><input type="text" id="usableH" readonly class="out"></div>
+      <div class="field"><label>Ups (orientation 1)</label><input type="text" id="up1" readonly class="out"></div>
+      <div class="field"><label>Ups (orientation 2)</label><input type="text" id="up2" readonly class="out"></div>
+      <div class="field"><label>Ups Used (max)</label><input type="text" id="ups" readonly class="out"></div>
+      <div class="field"><label>Waste %</label><input type="text" id="wasteDisp" readonly class="out"></div>
+      <div class="field"><label>Total Sheets</label><input type="text" id="totalSheets" readonly class="out"></div>
+      <div class="field"><label>Sheet Area (m²)</label><input type="text" id="sheetArea" readonly class="out"></div>
+      <div class="field s2"><label>Paper Cost / Unit (USD)</label><input type="text" id="paperCostUnit" readonly class="out"></div>
+    </div>
+
+    <div class="note">
+      Gripper = 0.6″ | Side Margin = 0.4″ × 2 | Gap between blanks = 0.25″ | Waste: ≤2000 → 15% | ≤5000 → 10% | &gt;5000 → 8%<br>
+      E/B Flute uses flat ¥2/m² rate directly (no GSM conversion). Paper Cost/Unit = (Sheets ÷ Qty) × Sheet Area × Rate (USD/m²)
+    </div>
+  </div>
+</div>
+
+<!-- ② B FOIL MATERIAL -->
+<div class="sec" id="foilMatSec" style="display:none;">
+  <div class="sec-head"><span class="sec-num">②b</span><span class="sec-title">Foil Material Cost</span><span class="sec-badge">Roll Calculation</span></div>
+  <div class="sec-body">
+    <div class="g4">
+      <div class="field">
+        <label>Foil Flat L (mm)</label>
+        <input type="number" id="foilFlatL" value="100" min="1" step="1" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>Foil Flat W (mm)</label>
+        <input type="number" id="foilFlatW" value="80" min="1" step="1" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>Foil Roll Price (¥/roll)</label>
+        <input type="number" id="foilRollPrice" value="300" min="0" step="10" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>Foil Colors / Passes</label>
+        <input type="number" id="foilColors" value="1" min="1" max="4" step="1" oninput="calc()">
+      </div>
+    </div>
+
+    <div class="g4" style="margin-top:10px;">
+      <div class="field"><label>Plate L (mm) <span style="color:var(--gold)">+20</span></label><input type="text" id="foilPlateL" readonly class="out"></div>
+      <div class="field"><label>Plate W (mm) <span style="color:var(--gold)">+20</span></label><input type="text" id="foilPlateW" readonly class="out"></div>
+      <div class="field"><label>Ups on Foil Roll</label><input type="text" id="foilUps" readonly class="out"></div>
+      <div class="field"><label>Total Rolls (↑)</label><input type="text" id="foilRolls" readonly class="out"></div>
+      <div class="field s2"><label>Foil Material Cost / Unit (USD)</label><input type="text" id="foilMatCostUnit" readonly class="out"></div>
+      <div class="field s2"><label>Formula</label><input type="text" value="⌈PlateL × Colors × Sheets ÷ FoilRollL ÷ Ups⌉ rolls × Price ÷ Qty" readonly style="font-size:0.6rem;color:var(--muted);"></div>
+    </div>
+
+    <div class="note">
+      Roll = 640mm W × 240,000mm L. Plate = (Flat L + 20mm) × (Flat W + 20mm).<br>
+      Ups on roll = ⌊640 ÷ Plate W⌋. Rolls needed = ⌈Plate L × Colors × Sheets ÷ 240,000 ÷ Ups⌉
+    </div>
+  </div>
+</div>
+
+<!-- ③ PRINT + DIE -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-num">③</span><span class="sec-title">Print + Die Cost — Machine Comparison 印刷机价格比较</span><span class="sec-badge">¥ RMB → USD</span></div>
+  <div class="sec-body">
+
+    <div class="g3" style="margin-bottom:12px;">
+      <div class="field">
+        <label>Print Type 印刷类型 <span style="color:var(--gold);font-size:0.58rem;">(set in §①)</span></label>
+        <input type="text" id="printTypeDisp" readonly class="out">
+      </div>
+      <div class="field">
+        <label>Sheet Size for Machine Match 纸张尺寸</label>
+        <input type="text" id="sheetSizeMM" readonly class="out" style="font-size:0.75rem;">
+      </div>
+      <div class="field">
+        <label>Print+Die Cost / Unit (Best) 最优印刷单价</label>
+        <input type="text" id="printCostUnit" readonly class="out" style="color:var(--green);font-weight:700;">
+      </div>
+    </div>
+
+    <!-- Machine comparison table -->
+    <div style="overflow-x:auto;">
+    <table class="tier-table" id="machineTable" style="min-width:700px;">
+      <thead>
+        <tr style="background:var(--accent);color:#fff;">
+          <th style="color:#fff;background:var(--accent);">Machine 印刷机</th>
+          <th style="color:#fff;background:var(--accent);">Max Sheet 最大纸张</th>
+          <th style="color:#fff;background:var(--accent);">Fit? 适用</th>
+          <th style="color:#fff;background:var(--accent);">Job Cost ¥ 印刷费</th>
+          <th style="color:#fff;background:var(--accent);">Per Sheet ¥ 每张</th>
+          <th style="color:#fff;background:var(--accent);">Total ¥ 合计</th>
+          <th style="color:#fff;background:var(--accent);">Per Unit USD 单价</th>
+          <th style="color:#fff;background:var(--accent);"></th>
+        </tr>
+      </thead>
+      <tbody id="machineBody"></tbody>
+    </table>
+    </div>
+
+    <div class="div"></div>
+    <div class="g2">
+      <div class="field"><label>Selected Machine 选用印刷机</label><input type="text" id="selectedMachine" readonly class="out"></div>
+      <div class="field"><label>Sheets Qty 印刷张数</label><input type="text" id="printSheetsDisp" readonly class="out"></div>
+    </div>
+
+    <div class="note" style="margin-top:10px;">
+      <strong>Machine Notes 机器说明:</strong><br>
+      <strong>M1 海德堡 XL105 (7C+1UV):</strong> Max 1050×740mm. 4+0: ¥1000–1500 flat (≤5000sh) or ¥0.3/sh (>10000). UV print: ¥1000/job min, >10000sh ¥0.30/sh.<br>
+      <strong>M2 小森 G544 (5C+varnish):</strong> Max 1140×800mm. Tiered ¥600–1500 flat up to 8000sh, then per-sheet rates.<br>
+      <strong>M3 海德堡 XL106-6 (6C):</strong> Max 1060×750mm. Tiered ¥500–800 flat up to 7000sh, then per-sheet.<br>
+      <strong>M4 海德堡 CD102-4 (4C):</strong> Max 1040×720mm. 4-color only ¥500–950 flat, >10000 ¥0.08/sh.<br>
+      <strong>M5 高宝 KB145-4 (4C):</strong> Max 1450×1060mm. ¥500–900/job up to 4000sh, then ¥0.20–0.22/sh.<br>
+      Machines not capable of the selected print type or sheet size are greyed out 不适用的机器将被标灰.
+    </div>
+  </div>
+</div>
+
+<!-- ④ FINISH -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-num">④</span><span class="sec-title">Finish Cost</span><span class="sec-badge">Setup + Run/m²</span></div>
+  <div class="sec-body">
+    <div class="g4">
+      <div class="field"><label>Finish Type</label><input type="text" id="finishDisp" readonly class="out"></div>
+      <div class="field"><label>Setup (USD)</label><input type="text" id="finishSetup" readonly class="out"></div>
+      <div class="field"><label>Run (USD/m²)</label><input type="text" id="finishRun" readonly class="out"></div>
+      <div class="field"><label>Sides</label><input type="text" id="finishSides" readonly class="out"></div>
+      <div class="field s2"><label>Finish Cost / Unit</label><input type="text" id="finishCostUnit" readonly class="out"></div>
+      <div class="field s2"><label>Formula</label><input type="text" value="(Setup + Run × SheetArea × Sides × Sheets) ÷ Qty" readonly style="font-size:0.62rem;color:var(--muted);"></div>
+    </div>
+    <div class="note">None: $0 | AQ: $40 setup, $0.02/m² | Lamination: $120 setup, $0.126/m² | Soft Touch: $180 setup, $0.20/m²</div>
+  </div>
+</div>
+
+<!-- ⑤ OPTIONS -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-num">⑤</span><span class="sec-title">Options</span><span class="sec-badge">Up to 3 options</span></div>
+  <div class="sec-body">
+
+    <div id="optSlots"></div>
+
+    <div class="div"></div>
+    <div class="g2">
+      <div class="field"><label>Total Options Cost / Unit</label><input type="text" id="optCostUnit" readonly class="out"></div>
+      <div class="field"><label>Formula</label><input type="text" value="Σ (Setup + Run × Area or Qty) ÷ Qty" readonly style="font-size:0.62rem;color:var(--muted);"></div>
+    </div>
+    <div class="note">SpotUV: $300 setup, $0.35/m² | Emboss/Deboss: $250 setup, $0.03/unit | Foil Stamping: $350 setup, $0.06/unit | Foil+Emboss: $480 setup, $0.08/unit<br>
+    Selecting Foil Stamping or Foil+Emboss will show the Foil Material (§②b) section above.</div>
+  </div>
+</div>
+
+<!-- ⑥ CONVERT / GLUING -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-num">⑥</span><span class="sec-title">Convert / Gluing</span><span class="sec-badge">Setup + Run/unit</span></div>
+  <div class="sec-body">
+    <div class="g4">
+      <div class="field"><label>Box Style</label><input type="text" id="convertStyle" readonly class="out"></div>
+      <div class="field"><label>Setup (USD)</label><input type="text" id="convertSetup" readonly class="out"></div>
+      <div class="field"><label>Run (USD/unit)</label><input type="text" id="convertRun" readonly class="out"></div>
+      <div class="field"><label>Convert Cost / Unit</label><input type="text" id="convertCostUnit" readonly class="out"></div>
+    </div>
+    <div class="note">STE: $80 setup, $0.025/unit | Auto Bottom: $150 setup, $0.045/unit | Roll End: $250 setup, $0.08/unit<br>Formula: (Setup + Run × Qty) ÷ Qty</div>
+  </div>
+</div>
+
+</div><!-- end left -->
+
+<!-- SUMMARY PANEL -->
+<div class="summary">
+  <div class="sum-head"><h2>Cost Summary <span class="ubadge">USD</span></h2></div>
+  <div class="sum-body">
+    <div class="sum-line"><span class="sum-lbl">② Paper / unit</span><span class="sum-val" id="s_paper">$0.0000</span></div>
+    <div class="sum-line" id="s_foilmat_line" style="display:none;"><span class="sum-lbl">②b Foil Material / unit</span><span class="sum-val" id="s_foilmat">$0.0000</span></div>
+    <div class="sum-line"><span class="sum-lbl">③ Print+Die / unit</span><span class="sum-val" id="s_print">$0.0000</span></div>
+    <div class="sum-line"><span class="sum-lbl">④ Finish / unit</span><span class="sum-val" id="s_finish">$0.0000</span></div>
+    <div class="sum-line"><span class="sum-lbl">⑤ Options / unit</span><span class="sum-val" id="s_opt">$0.0000</span></div>
+    <div class="sum-line"><span class="sum-lbl">⑥ Convert / unit</span><span class="sum-val" id="s_convert">$0.0000</span></div>
+    <div class="sum-line" style="border-bottom:2px solid var(--accent);padding-bottom:8px;"><span class="sum-lbl" style="font-weight:700;color:var(--ink);">Factory Price / Unit</span><span class="sum-val" style="color:var(--ink);" id="s_total">$0.0000</span></div>
+
+    <div class="sum-total">
+      <div class="lbl">Your Selling Price / Unit</div>
+      <div class="big" id="s_sell">$0.000</div>
+      <div class="sub" id="s_sellRmb">≈ ¥0.00 RMB</div>
+      <div class="sell" id="s_margin_check">Margin: — &nbsp;|&nbsp; Formula: Factory ÷ (1 − Margin%)</div>
+    </div>
+
+    <div class="sum-line" style="margin-top:12px;"><span class="sum-lbl">Factory Cost (order)</span><span class="sum-val" id="s_orderCost">$0</span></div>
+    <div class="sum-line"><span class="sum-lbl">Your Revenue (order)</span><span class="sum-val" id="s_orderRev">$0</span></div>
+    <div class="sum-line"><span class="sum-lbl">Your Gross Profit</span><span class="sum-val" style="color:var(--green);" id="s_orderProfit">$0</span></div>
+    <div class="sum-line" style="border-bottom:none;"><span class="sum-lbl">Gross Margin %</span><span class="sum-val" style="color:var(--green);" id="s_marginCheck">—</span></div>
+
+    <div class="sum-breakdown">
+      <div class="bt">Cost Breakdown</div>
+      <div id="barsDiv"></div>
+    </div>
+
+    <div class="sum-sheet" id="sheetSummary">—</div>
+  </div>
+</div>
+
+</div><!-- layout -->
+
+<script>
+// ─── CONSTANTS ───────────────────────────────────────────────
+const GRIPPER = 0.6, SIDE_MARGIN = 0.4, GAP = 0.25;
+const FOIL_ROLL_W = 640, FOIL_ROLL_L = 240000;
+
+// ─── MACHINE DEFINITIONS ─────────────────────────────────────
+// All prices in ¥ RMB. sheetW/sheetH in mm (max printable).
+// printTypes: which print modes each machine supports
+const MACHINES = [
+  {
+    id: 'M1',
+    nameZH: '海德堡 XL105-8+1UV',
+    nameEN: 'Heidelberg XL105 (7C+1UV)',
+    maxW: 1050, maxH: 740,
+    printTypes: ['4+0','4+1','4+2','2sp','1sp'],
+    // Pricing: tiered flat fee by sheet count, then per-sheet above 10000
+    // Note: 5000-10000: (base_at_5000 ÷ 5000) × sheets
+    getPrintCost: (sheets, printType) => {
+      // Base costs at tier breakpoints for 4+0
+      const tiers = {
+        '4+0':  [{max:1000,cost:1000},{max:3000,cost:1250},{max:5000,cost:1500},{max:10000,cost:null},{max:Infinity,perSh:0.3}],
+        '4+1':  [{max:1000,cost:1200},{max:3000,cost:1400},{max:5000,cost:1600},{max:10000,cost:null},{max:Infinity,perSh:0.3}],
+        '4+2':  [{max:1000,cost:1600},{max:3000,cost:1900},{max:5000,cost:2200},{max:10000,cost:null},{max:Infinity,perSh:0.36}],
+        '2sp':  [{max:1000,cost:800},{max:3000,cost:1000},{max:5000,cost:1200},{max:10000,cost:null},{max:Infinity,perSh:0.24}],
+        '1sp':  [{max:1000,cost:400},{max:3000,cost:500},{max:5000,cost:600},{max:10000,cost:null},{max:Infinity,perSh:0.12}],
+      };
+      const t = tiers[printType] || tiers['4+0'];
+      if (sheets <= 1000) return t[0].cost;
+      if (sheets <= 3000) return t[1].cost;
+      if (sheets <= 5000) return t[2].cost;
+      if (sheets <= 10000) {
+        // 5000-10000: (base_5000 ÷ 5000) × sheets
+        return (t[2].cost / 5000) * sheets;
+      }
+      return t[4].perSh * sheets;
+    }
+  },
+  {
+    id: 'M2',
+    nameZH: '小森 G544+1 (5色+连线油)',
+    nameEN: 'Komori G544 (5C+Inline Varnish)',
+    maxW: 1140, maxH: 800,
+    printTypes: ['4+0','4+1','2sp','1sp'],
+    getPrintCost: (sheets, printType) => {
+      // Tiered flat fee table: [max_sheets, cost_4+0, cost_4+1, cost_2sp, cost_1sp]
+      const rows = [
+        [3000,  600,  900,  750,  390],
+        [4000,  680, 1000,  900,  440],
+        [5000,  760, 1100, 1050,  490],
+        [6000,  840, 1200, 1200,  540],
+        [7000,  920, 1300, 1350,  590],
+        [8000, 1000, 1400, 1500,  640],
+      ];
+      const perSh = {'4+0':0.10,'4+1':0.14,'2sp':0.08,'1sp':0.05};
+      const colIdx = {'4+0':1,'4+1':2,'2sp':3,'1sp':4};
+      const col = colIdx[printType] ?? 1;
+      if (sheets <= 8000) {
+        const row = rows.find(r => sheets <= r[0]) || rows[rows.length-1];
+        return row[col];
+      }
+      if (sheets <= 9000) {
+        // 8001-9000: per-sheet rates
+        const ps = {'4+0':0.10,'4+1':0.15,'2sp':0.10,'1sp':0.06}[printType] ?? 0.10;
+        return ps * sheets;
+      }
+      if (sheets <= 10000) {
+        const ps = {'4+0':0.10,'4+1':0.14,'2sp':0.09,'1sp':0.055}[printType] ?? 0.10;
+        return ps * sheets;
+      }
+      return (perSh[printType] ?? 0.10) * sheets;
+    }
+  },
+  {
+    id: 'M3',
+    nameZH: '海德堡 XL106-6 (6色)',
+    nameEN: 'Heidelberg XL106-6 (6C)',
+    maxW: 1060, maxH: 750,
+    printTypes: ['4+0','4+1','4+2','2sp','1sp'],
+    getPrintCost: (sheets, printType) => {
+      const rows = [
+        [3000,  500,  780,  950,  680,  730],
+        [4000,  550,  880, 1100,  730,  880],
+        [5000,  600,  980, 1250,  830, 1030],
+        [6000,  650, 1080, 1400,  930, 1130],
+        [7000,  700, 1180, 1550, 1030, 1230],
+        [8000,  750, 1280, 1700, 1130, 1330],
+      ];
+      // col: 4+0=1, 4+1=2, 4+2=3, 1sp(2C以下+专)=4, 2sp=5
+      const colIdx = {'4+0':1,'4+1':2,'4+2':3,'1sp':4,'2sp':5};
+      const col = colIdx[printType] ?? 1;
+      if (sheets <= 8000) {
+        const row = rows.find(r => sheets <= r[0]) || rows[rows.length-1];
+        return row[col];
+      }
+      // 8001-9000
+      const ps89 = {'4+0':{'8001':800,'9001':850},'4+1':0.14,'4+2':0.18,'1sp':0.10,'2sp':0.12};
+      if (sheets <= 9000) {
+        if (printType==='4+0') return 800;
+        const ps = {'4+1':0.14,'4+2':0.18,'1sp':0.10,'2sp':0.12}[printType] ?? 0.14;
+        return ps * sheets;
+      }
+      if (sheets <= 10000) {
+        if (printType==='4+0') return 850;
+        const ps = {'4+1':0.14,'4+2':0.18,'1sp':0.10,'2sp':0.12}[printType] ?? 0.14;
+        return ps * sheets;
+      }
+      const ps = {'4+0':0.08,'4+1':0.14,'4+2':0.18,'1sp':0.10,'2sp':0.12}[printType] ?? 0.10;
+      return ps * sheets;
+    }
+  },
+  {
+    id: 'M4',
+    nameZH: '海德堡 CD102-4 (4色)',
+    nameEN: 'Heidelberg CD102-4 (4C)',
+    maxW: 1040, maxH: 720,
+    printTypes: ['4+0'], // 4-color only
+    getPrintCost: (sheets, printType) => {
+      if (printType !== '4+0') return null;
+      if (sheets <= 3000) return 500;
+      if (sheets <= 4000) return 600;
+      if (sheets <= 5000) return 700;
+      if (sheets <= 6000) return 750;
+      if (sheets <= 8000) return 850;
+      if (sheets <= 10000) return 950;
+      return 0.08 * sheets;
+    }
+  },
+  {
+    id: 'M5',
+    nameZH: '高宝 KB145-4 (全开4色)',
+    nameEN: 'KBA KB145-4 (Full-sheet 4C)',
+    maxW: 1450, maxH: 1060,
+    printTypes: ['4+0'], // 4-color only, ¥/版 = per color separation
+    // Pricing: per 版 (color plate/pass), 4C = 4 plates
+    // Cost = tiers[sheets] × 4 plates + CTP ¥200
+    getPrintCost: (sheets, printType) => {
+      if (printType !== '4+0') return null;
+      const CTP = 200;
+      let perPlate;
+      if (sheets <= 1000) perPlate = 500;
+      else if (sheets <= 2000) perPlate = 600;
+      else if (sheets <= 3000) perPlate = 700;
+      else if (sheets <= 4000) perPlate = 900;
+      else if (sheets <= 9000) perPlate = 0.22 * sheets; // per-sheet → total cost = 0.22×sheets, 4 plates implied
+      else if (sheets <= 10000) perPlate = 0.21 * sheets;
+      else perPlate = 0.20 * sheets;
+      // For ≤4000: cost = perPlate × 4 + CTP; for >4000 perPlate already = total
+      if (sheets <= 4000) return perPlate * 4 + CTP;
+      return perPlate + CTP; // per-sheet rates are total run cost already
+    }
+  },
+];
+
+// ─── MATERIAL PRESETS ────────────────────────────────────────
+const MAT_PRESETS = {
+  'C2S_5500,350':        { rmbTon:5500,  gsm:350, flat:false },
+  'C2S_7000,350':        { rmbTon:7000,  gsm:350, flat:false },
+  'CCNB_4500,250':       { rmbTon:4500,  gsm:250, flat:false },
+  'WhiteKraft_12000,350':{ rmbTon:12000, gsm:350, flat:false },
+  'BrownKraft_9000,350': { rmbTon:9000,  gsm:350, flat:false },
+  'EBFlute_flat,0':      { rmbTon:0,     gsm:0,   flat:true, flatRmb:2 },
+};
+
+const FINISH_RATES = {
+  None:       { setup:0,   run:0 },
+  AQ:         { setup:40,  run:0.02 },
+  Lamination: { setup:120, run:0.126 },
+  SoftTouch:  { setup:180, run:0.20 },
+};
+
+const OPTION_DEFS = [
+  { key:'None',          setup:0,   runType:'-',    rate:0,    unit:'-' },
+  { key:'SpotUV',        setup:300, runType:'area', rate:0.35, unit:'USD/m²' },
+  { key:'Emboss/Deboss', setup:250, runType:'unit', rate:0.03, unit:'USD/unit' },
+  { key:'FoilStamping',  setup:350, runType:'unit', rate:0.06, unit:'USD/unit' },
+  { key:'Foil+Emboss',   setup:480, runType:'unit', rate:0.08, unit:'USD/unit' },
+];
+
+const CONVERT_RATES = {
+  STE:       { setup:80,  run:0.025 },
+  AutoBottom:{ setup:150, run:0.045 },
+  RollEnd:   { setup:250, run:0.08  },
+};
+
+const BAR_COLORS = ['#1a3a6b','#b8860b','#2d6a2d','#8b1a1a','#5a3a8b','#3a6b5a'];
+
+// ─── SELECTED MACHINE STATE ───────────────────────────────────
+let selectedMachineId = null;
+
+// ─── OPTION SLOTS ────────────────────────────────────────────
+const NUM_OPTS = 3;
+function buildOptSlots() {
+  const el = document.getElementById('optSlots');
+  let html = '';
+  for (let i=0; i<NUM_OPTS; i++) {
+    html += `<div class="opt-slot" id="optSlot${i}">
+      <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border2);">
+        <span style="font-size:0.65rem;color:var(--muted);width:60px;flex-shrink:0;">Option ${i+1}</span>
+        <select id="opt${i}" onchange="calc()" style="flex:1;background:var(--surface);border:1px solid var(--border);color:var(--ink);font-family:inherit;font-size:0.78rem;padding:5px 8px;outline:none;">
+          ${OPTION_DEFS.map(o=>`<option value="${o.key}">${o.key}</option>`).join('')}
+        </select>
+        <span style="font-size:0.65rem;color:var(--muted);width:90px;text-align:right;" id="optCost${i}">$0.0000</span>
+      </div>
+      <div id="optSub${i}" style="display:none;" class="opt-sub">
+        <div style="font-size:0.65rem;color:var(--muted);margin-bottom:4px;" id="optDesc${i}"></div>
+      </div>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+// ─── MATERIAL CHANGE ─────────────────────────────────────────
+function onMaterialChange() {
+  const sel = document.getElementById('material').value;
+  const preset = MAT_PRESETS[sel];
+  const gsmField = document.getElementById('matGSM');
+  const rmbField = document.getElementById('matRmbTon');
+  if (preset) {
+    if (preset.flat) {
+      gsmField.value = 0; gsmField.readOnly = true; gsmField.classList.add('out');
+      rmbField.value = preset.flatRmb; rmbField.readOnly = true; rmbField.classList.add('out');
+    } else {
+      gsmField.value = preset.gsm; gsmField.readOnly = true; gsmField.classList.add('out');
+      rmbField.value = preset.rmbTon; rmbField.readOnly = true; rmbField.classList.add('out');
+    }
+  } else {
+    gsmField.readOnly = false; gsmField.classList.remove('out');
+    rmbField.readOnly = false; rmbField.classList.remove('out');
+  }
+  calc();
+}
+
+// ─── SELECT MACHINE ───────────────────────────────────────────
+function selectMachine(id) {
+  selectedMachineId = id;
+  calc();
+}
+
+// ─── MAIN CALC ───────────────────────────────────────────────
+function calc() {
+  const flatW    = parseFloat(document.getElementById('flatW').value) || 0;
+  const flatH    = parseFloat(document.getElementById('flatH').value) || 0;
+  const qty      = parseFloat(document.getElementById('qty').value) || 1;
+  const printing = document.getElementById('printing').value;
+  const finishType = document.getElementById('finish').value;
+  const lamSides = parseFloat(document.getElementById('lamSides').value) || 1;
+  const margin   = (parseFloat(document.getElementById('margin').value) || 40) / 100;
+  const usdRmb   = parseFloat(document.getElementById('usdRmb').value) || 6.9;
+  const boxStyle = document.getElementById('boxStyle').value;
+
+  // Press sheet (for material/finish calc — use largest fitting machine as reference)
+  const psVal = document.getElementById('pressSheet').value.split(',');
+  const psW = parseFloat(psVal[0]), psH = parseFloat(psVal[1]);
+
+  // ── Material rate ──
+  const matSel  = document.getElementById('material').value;
+  const preset  = MAT_PRESETS[matSel];
+  const matGSM  = parseFloat(document.getElementById('matGSM').value) || 0;
+  const matRmbTon = parseFloat(document.getElementById('matRmbTon').value) || 0;
+
+  let matRmbM2, matUsdM2;
+  if (preset && preset.flat) {
+    matRmbM2 = preset.flatRmb;
+    matUsdM2 = matRmbM2 / usdRmb;
+  } else {
+    matRmbM2 = (matRmbTon * matGSM) / 1_000_000;
+    matUsdM2 = matRmbM2 / usdRmb;
+  }
+  document.getElementById('matRmbM2').value = '¥' + matRmbM2.toFixed(4) + '/m²';
+  document.getElementById('matUsdM2').value = '$' + matUsdM2.toFixed(4) + '/m²';
+
+  // ── Press sheet layout (for material cost) ──
+  const usableW = psW - GRIPPER;
+  const usableH = psH - SIDE_MARGIN * 2;
+  const up1 = Math.floor(usableW/(flatW+GAP)) * Math.floor(usableH/(flatH+GAP));
+  const up2 = Math.floor(usableW/(flatH+GAP)) * Math.floor(usableH/(flatW+GAP));
+  const ups = Math.max(up1, up2);
+  const wastePct = qty <= 2000 ? 0.15 : qty <= 5000 ? 0.10 : 0.08;
+  const totalSheets = ups > 0 ? Math.ceil(qty / ups * (1 + wastePct)) : 0;
+  const sheetArea = psW * psH * 0.00064516;
+
+  document.getElementById('psW').value = psW + '″';
+  document.getElementById('psH').value = psH + '″';
+  document.getElementById('usableW').value = usableW.toFixed(2) + '″';
+  document.getElementById('usableH').value = usableH.toFixed(2) + '″';
+  document.getElementById('up1').value = up1;
+  document.getElementById('up2').value = up2;
+  document.getElementById('ups').value = ups + (ups===0 ? ' ⚠ flat too large' : '');
+  document.getElementById('wasteDisp').value = (wastePct*100).toFixed(0) + '%';
+  document.getElementById('totalSheets').value = totalSheets.toLocaleString();
+  document.getElementById('sheetArea').value = sheetArea.toFixed(5) + ' m²';
+
+  const paperCostUnit = ups > 0 ? (totalSheets / qty) * sheetArea * matUsdM2 : 0;
+  document.getElementById('paperCostUnit').value = ups > 0 ? '$'+paperCostUnit.toFixed(4) : 'ERR: 0 ups';
+  if (ups===0) document.getElementById('paperCostUnit').classList.add('err');
+  else document.getElementById('paperCostUnit').classList.remove('err');
+
+  // ── Sheet size in mm for machine matching ──
+  const flatW_mm = flatW * 25.4;
+  const flatH_mm = flatH * 25.4;
+  const psW_mm = psW * 25.4;  // reference press sheet (used for material/finish cost calc)
+  const psH_mm = psH * 25.4;
+  document.getElementById('sheetSizeMM').value =
+    `Blank: ${flatW_mm.toFixed(0)}×${flatH_mm.toFixed(0)}mm  |  Ref sheet: ${psW_mm.toFixed(0)}×${psH_mm.toFixed(0)}mm`;
+  document.getElementById('printTypeDisp').value = printing;
+
+  // ── ③ Machine comparison ──
+  // Match the FLAT BLANK against each machine's max printable sheet.
+  // The blank must fit (in either orientation) within the machine's max area.
+  // A machine is applicable if blank fits AND it supports the selected print type.
+  let machResults = [];
+  for (const m of MACHINES) {
+    const blankShort = Math.min(flatW_mm, flatH_mm);
+    const blankLong  = Math.max(flatW_mm, flatH_mm);
+    const machShort  = Math.min(m.maxW, m.maxH);
+    const machLong   = Math.max(m.maxW, m.maxH);
+    const fits = blankShort <= machShort && blankLong <= machLong;
+    const supportsType = m.printTypes.includes(printing);
+    const applicable = fits && supportsType;
+
+    let printRmb = null;
+    let perSheetRmb = null;
+    if (applicable) {
+      printRmb = m.getPrintCost(totalSheets, printing);
+    }
+    if (printRmb !== null && totalSheets > 0) {
+      perSheetRmb = printRmb / totalSheets;
+    }
+    const printUsd = (printRmb !== null && printRmb !== undefined) ? printRmb / usdRmb : null;
+    const printUnitUsd = printUsd !== null ? printUsd / qty : null;
+
+    machResults.push({ m, fits, supportsType, applicable, printRmb, perSheetRmb, printUnitUsd });
+  }
+
+  // Find best (lowest) applicable price
+  const applicableResults = machResults.filter(r => r.applicable && r.printUnitUsd !== null);
+  const bestUnitUsd = applicableResults.length > 0
+    ? Math.min(...applicableResults.map(r => r.printUnitUsd))
+    : null;
+
+  // Auto-select cheapest if none selected or selected not applicable
+  const selApplicable = applicableResults.find(r => r.m.id === selectedMachineId);
+  if (!selApplicable && applicableResults.length > 0) {
+    selectedMachineId = applicableResults.reduce((a,b) => a.printUnitUsd < b.printUnitUsd ? a : b).m.id;
+  }
+
+  // Render machine table
+  const tbody = document.getElementById('machineBody');
+  tbody.innerHTML = machResults.map(r => {
+    const isBest = r.applicable && r.printUnitUsd !== null && Math.abs(r.printUnitUsd - bestUnitUsd) < 0.00001;
+    const isSelected = r.m.id === selectedMachineId;
+    const rowClass = !r.applicable ? 'mach-na' : isBest ? 'mach-best' : '';
+    const reasonNA = !r.fits ? '✗ Sheet too large 纸张过大' : !r.supportsType ? '✗ Print type N/A 印刷类型不支持' : '';
+    return `<tr class="${rowClass}${isSelected?' mach-selected':''}">
+      <td>
+        <div style="font-weight:700;font-size:0.75rem;">${r.m.nameEN}</div>
+        <div style="font-size:0.62rem;color:var(--muted);">${r.m.nameZH}</div>
+      </td>
+      <td style="font-size:0.72rem;">${r.m.maxW}×${r.m.maxH}mm</td>
+      <td style="font-size:0.72rem;">${r.applicable ? '✓' : reasonNA}</td>
+      <td style="font-size:0.78rem;">${r.printRmb !== null ? '¥'+r.printRmb.toFixed(0) : '—'}</td>
+      <td style="font-size:0.72rem;">${r.perSheetRmb !== null ? '¥'+r.perSheetRmb.toFixed(3) : '—'}</td>
+      <td style="font-size:0.78rem;">${r.printRmb !== null ? '¥'+r.printRmb.toFixed(0) : '—'}</td>
+      <td style="font-size:0.82rem;font-weight:700;">${r.printUnitUsd !== null ? '$'+r.printUnitUsd.toFixed(4) : '—'}</td>
+      <td>${r.applicable ? `<button class="mach-select-btn${isSelected?' selected':''}" onclick="selectMachine('${r.m.id}')">${isSelected?'✓ Selected':'Select'}</button>` : ''}</td>
+    </tr>`;
+  }).join('');
+
+  // Get selected machine cost
+  const selResult = machResults.find(r => r.m.id === selectedMachineId);
+  const printCostUnit = selResult && selResult.printUnitUsd !== null ? selResult.printUnitUsd : 0;
+
+  document.getElementById('printCostUnit').value = printCostUnit > 0 ? '$'+printCostUnit.toFixed(4) : '—';
+  document.getElementById('selectedMachine').value = selResult ? `${selResult.m.id}: ${selResult.m.nameEN}` : '—';
+  document.getElementById('printSheetsDisp').value = totalSheets.toLocaleString() + ' sheets (incl. '+Math.round(wastePct*100)+'% waste)';
+
+  // ── Foil visibility ──
+  let hasFoil = false;
+  for (let i=0; i<NUM_OPTS; i++) {
+    const k = document.getElementById('opt'+i).value;
+    if (k==='FoilStamping' || k==='Foil+Emboss') { hasFoil = true; break; }
+  }
+  document.getElementById('foilMatSec').style.display = hasFoil ? '' : 'none';
+  document.getElementById('s_foilmat_line').style.display = hasFoil ? '' : 'none';
+
+  // ── ②b Foil material ──
+  let foilMatCostUnit = 0;
+  if (hasFoil) {
+    const foilFlatL = parseFloat(document.getElementById('foilFlatL').value) || 0;
+    const foilFlatW = parseFloat(document.getElementById('foilFlatW').value) || 0;
+    const foilRollPriceRmb = parseFloat(document.getElementById('foilRollPrice').value) || 0;
+    const foilColors = parseFloat(document.getElementById('foilColors').value) || 1;
+    const foilRollPriceUsd = foilRollPriceRmb / usdRmb;
+    const plateL = foilFlatL + 20, plateW = foilFlatW + 20;
+    const foilUps = Math.max(1, Math.floor(FOIL_ROLL_W / plateW));
+    const rollsNeeded = totalSheets > 0 && foilUps > 0
+      ? Math.ceil(plateL * foilColors * totalSheets / FOIL_ROLL_L / foilUps) : 0;
+    foilMatCostUnit = rollsNeeded * foilRollPriceUsd / qty;
+    document.getElementById('foilPlateL').value = plateL + ' mm';
+    document.getElementById('foilPlateW').value = plateW + ' mm';
+    document.getElementById('foilUps').value = foilUps;
+    document.getElementById('foilRolls').value = rollsNeeded;
+    document.getElementById('foilMatCostUnit').value = '$' + foilMatCostUnit.toFixed(4);
+  }
+
+  // ── ④ Finish ──
+  const fr = FINISH_RATES[finishType] || {setup:0, run:0};
+  const sides = finishType==='None' ? 0 : lamSides;
+  const finishCostUnit = (fr.setup + fr.run * sheetArea * sides * totalSheets) / qty;
+  document.getElementById('finishDisp').value = finishType;
+  document.getElementById('finishSetup').value = '$'+fr.setup.toFixed(0);
+  document.getElementById('finishRun').value = '$'+fr.run.toFixed(3)+'/m²';
+  document.getElementById('finishSides').value = sides;
+  document.getElementById('finishCostUnit').value = '$'+finishCostUnit.toFixed(4);
+
+  // ── ⑤ Options ──
+  let totalOptCost = 0;
+  for (let i=0; i<NUM_OPTS; i++) {
+    const optKey = document.getElementById('opt'+i).value;
+    const od = OPTION_DEFS.find(o=>o.key===optKey);
+    let cost = 0;
+    if (od && od.key!=='None') {
+      cost = od.runType==='area'
+        ? (od.setup + od.rate * sheetArea * totalSheets) / qty
+        : (od.setup + od.rate * qty) / qty;
+    }
+    totalOptCost += cost;
+    document.getElementById('optCost'+i).textContent = '$'+cost.toFixed(4);
+    const sub = document.getElementById('optSub'+i);
+    const desc = document.getElementById('optDesc'+i);
+    if (od && od.key!=='None') {
+      sub.style.display='';
+      desc.textContent = `Setup $${od.setup} + ${od.runType==='area'?`$${od.rate}/m² × area`:`$${od.rate}/unit`}  →  $${cost.toFixed(4)}/unit`;
+    } else { sub.style.display='none'; }
+  }
+  document.getElementById('optCostUnit').value = '$'+totalOptCost.toFixed(4);
+
+  // ── ⑥ Convert ──
+  const cv = CONVERT_RATES[boxStyle] || {setup:0,run:0};
+  const convertCostUnit = (cv.setup + cv.run * qty) / qty;
+  document.getElementById('convertStyle').value = boxStyle;
+  document.getElementById('convertSetup').value = '$'+cv.setup.toFixed(0);
+  document.getElementById('convertRun').value = '$'+cv.run.toFixed(3)+'/unit';
+  document.getElementById('convertCostUnit').value = '$'+convertCostUnit.toFixed(4);
+
+  // ── Totals ──
+  const factoryPrice = paperCostUnit + foilMatCostUnit + printCostUnit + finishCostUnit + totalOptCost + convertCostUnit;
+  const sellPrice = factoryPrice / (1 - margin);
+  const orderCost = factoryPrice * qty;
+  const orderRev  = sellPrice * qty;
+  const orderProfit = orderRev - orderCost;
+  const grossMarginPct = orderRev > 0 ? (orderProfit/orderRev*100).toFixed(1) : '0.0';
+
+  document.getElementById('s_paper').textContent   = '$'+paperCostUnit.toFixed(4);
+  document.getElementById('s_foilmat').textContent  = '$'+foilMatCostUnit.toFixed(4);
+  document.getElementById('s_print').textContent   = '$'+printCostUnit.toFixed(4);
+  document.getElementById('s_finish').textContent  = '$'+finishCostUnit.toFixed(4);
+  document.getElementById('s_opt').textContent     = '$'+totalOptCost.toFixed(4);
+  document.getElementById('s_convert').textContent = '$'+convertCostUnit.toFixed(4);
+  document.getElementById('s_total').textContent   = '$'+factoryPrice.toFixed(4);
+  document.getElementById('s_sell').textContent    = '$'+sellPrice.toFixed(4);
+  document.getElementById('s_sellRmb').textContent = '≈ ¥'+(sellPrice*usdRmb).toFixed(2)+' RMB (@ '+usdRmb+')';
+  document.getElementById('s_margin_check').textContent = `Margin ${(margin*100).toFixed(0)}%  |  $${factoryPrice.toFixed(4)} ÷ (1−${(margin*100).toFixed(0)}%) = $${sellPrice.toFixed(4)}`;
+  document.getElementById('s_orderCost').textContent   = '$'+orderCost.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById('s_orderRev').textContent    = '$'+orderRev.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById('s_orderProfit').textContent = '$'+orderProfit.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById('s_marginCheck').textContent = grossMarginPct + '%';
+
+  const comps = [
+    {l:'Paper',     v:paperCostUnit},
+    {l:'Foil Mat',  v:foilMatCostUnit},
+    {l:'Print',     v:printCostUnit},
+    {l:'Finish',    v:finishCostUnit},
+    {l:'Options',   v:totalOptCost},
+    {l:'Convert',   v:convertCostUnit},
+  ].filter(c=>c.v>0);
+  const tot = factoryPrice || 1;
+  document.getElementById('barsDiv').innerHTML = comps.map((c,i)=>{
+    const pct = (c.v/tot*100).toFixed(1);
+    return `<div class="bar-row">
+      <div class="bar-top"><span>${c.l}</span><span>${pct}%</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${BAR_COLORS[i%BAR_COLORS.length]}"></div></div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('sheetSummary').innerHTML =
+    `<strong>Sheet:</strong> ${psW}″×${psH}″ &nbsp;|&nbsp; <strong>Ups:</strong> ${ups} &nbsp;|&nbsp; <strong>Sheets:</strong> ${totalSheets.toLocaleString()} (+${(wastePct*100).toFixed(0)}% waste)<br>
+     <strong>Paper:</strong> ¥${matRmbM2.toFixed(4)}/m² = $${matUsdM2.toFixed(4)}/m² &nbsp;|&nbsp; <strong>Machine:</strong> ${selResult ? selResult.m.nameEN : '—'}`;
+}
+
+// ─── INIT ────────────────────────────────────────────────────
+buildOptSlots();
+onMaterialChange();
+calc();
+</script>
+</body>
+</html>
